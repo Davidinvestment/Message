@@ -1,0 +1,286 @@
+{exodus
+    help
+        assistant
+    }
+}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>CodePhrase Messenger • Fixed</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #1a1a2e;
+      color: white;
+      padding: 20px;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: #16213e;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.3);
+    }
+    h1 {
+      color: #00f5d4;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .field-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #a8dadc;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      background: #0f3460;
+      color: white;
+      font-size: 16px;
+    }
+    textarea {
+      min-height: 100px;
+      resize: none;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    #generateBtn {
+      background: #4cc9f0;
+      color: #1a1a2e;
+    }
+    #sendBtn {
+      background: #4361ee;
+      color: white;
+    }
+    #copyBtn {
+      background: #f72585;
+      color: white;
+    }
+    button:disabled {
+      background: #555;
+      cursor: not-allowed;
+    }
+    .preview-box {
+      margin: 20px 0;
+      padding: 15px;
+      background: #0f3460;
+      border-radius: 8px;
+      display: none;
+    }
+    .status-box {
+      margin: 10px 0;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      display: none;
+    }
+    .success {
+      background: #00b4d8;
+      color: #1a1a2e;
+    }
+    .error {
+      background: #e63946;
+      color: white;
+    }
+    .dictionary {
+      margin-top: 25px;
+      padding: 15px;
+      background: #0f3460;
+      border-radius: 8px;
+    }
+    .dictionary h3 {
+      color: #a8dadc;
+      margin-bottom: 10px;
+    }
+    .dict-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Code → Phrase Messenger</h1>
+
+    <!-- 12-Digit Input -->
+    <div class="field-group">
+      <label for="codeInput">Enter 12-Digit Code:</label>
+      <input 
+        type="text" 
+        id="codeInput" 
+        placeholder="123456789012" 
+        maxlength="12"
+        inputmode="numeric"
+      >
+    </div>
+
+    <!-- Generate Button -->
+    <button id="generateBtn" disabled>Generate Phrase</button>
+
+    <!-- Preview Area -->
+    <div class="preview-box" id="previewBox">
+      <h3>Message Preview:</h3>
+      <p id="customMsgPreview"></p>
+      <p style="margin-top: 10px; color: #00f5d4; font-weight: bold;" id="phrasePreview"></p>
+    </div>
+
+    <!-- Send Section (Hidden Until Generate) -->
+    <div id="sendSection" style="display: none;">
+      <div class="field-group">
+        <label for="recipientInput">Send To (Any ID):</label>
+        <input 
+          type="text" 
+          id="recipientInput" 
+          placeholder="e.g., +2348012345678 or user@mail.com"
+        >
+      </div>
+
+      <div class="field-group">
+        <label for="customMsgInput">Your Message:</label>
+        <textarea 
+          id="customMsgInput" 
+          placeholder="Type your message here..."></textarea>
+      </div>
+
+      <button id="copyBtn">Copy Message</button>
+      <button id="sendBtn" disabled>Send Message</button>
+    </div>
+
+    <!-- Status Box -->
+    <div class="status-box" id="statusBox"></div>
+
+    <!-- Dictionary -->
+    <div class="dictionary">
+      <h3>Digit → Word Map:</h3>
+      <div class="dict-row">
+        <span>0 = Owl</span>
+        <span>1 = Apple</span>
+        <span>2 = Banana</span>
+        <span>3 = Cherry</span>
+        <span>4 = Delta</span>
+      </div>
+      <div class="dict-row" style="margin-top: 5px;">
+        <span>5 = Eagle</span>
+        <span>6 = Fig</span>
+        <span>7 = Grape</span>
+        <span>8 = Hazel</span>
+        <span>9 = Iris</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- DOM Elements ---
+    const codeInput = document.getElementById('codeInput');
+    const generateBtn = document.getElementById('generateBtn');
+    const sendSection = document.getElementById('sendSection');
+    const recipientInput = document.getElementById('recipientInput');
+    const customMsgInput = document.getElementById('customMsgInput');
+    const copyBtn = document.getElementById('copyBtn');
+    const sendBtn = document.getElementById('sendBtn');
+    const previewBox = document.getElementById('previewBox');
+    const customMsgPreview = document.getElementById('customMsgPreview');
+    const phrasePreview = document.getElementById('phrasePreview');
+    const statusBox = document.getElementById('statusBox');
+
+    // --- Word Dictionary ---
+    const wordMap = ["Owl", "Apple", "Banana", "Cherry", "Delta", "Eagle", "Fig", "Grape", "Hazel", "Iris"];
+
+    // --- Step 1: Enable Generate Button When Input is Valid ---
+    codeInput.addEventListener('input', () => {
+      // Only allow numbers, trim to 12 digits
+      codeInput.value = codeInput.value.replace(/[^0-9]/g, '').slice(0,12);
+      // Enable button if exactly 12 digits
+      generateBtn.disabled = codeInput.value.length !== 12;
+      // Reset preview/send section when code changes
+      previewBox.style.display = 'none';
+      sendSection.style.display = 'none';
+      hideStatus();
+    });
+
+    // --- Step 2: Generate Phrase When Button Clicked ---
+    generateBtn.addEventListener('click', () => {
+      // Create phrase from code
+      let phrase = "Secret Phrase: ";
+      for (let i = 0; i < 12; i++) {
+        const digit = codeInput.value[i];
+        phrase += wordMap[digit] + " ";
+      }
+
+      // Update preview
+      customMsgPreview.textContent = customMsgInput.value || "No custom message added";
+      phrasePreview.textContent = phrase.trim();
+      previewBox.style.display = 'block';
+
+      // Show send section
+      sendSection.style.display = 'block';
+      // Check if recipient is filled to enable send button
+      sendBtn.disabled = recipientInput.value.length === 0;
+    });
+
+    // --- Step 3: Enable Send Button When Recipient is Filled ---
+    recipientInput.addEventListener('input', () => {
+      sendBtn.disabled = recipientInput.value.length === 0;
+    });
+
+    // --- Step 4: Update Preview When Custom Message Changes ---
+    customMsgInput.addEventListener('input', () => {
+      customMsgPreview.textContent = customMsgInput.value || "No custom message added";
+    });
+
+    // --- Step 5: Copy Message to Clipboard ---
+    copyBtn.addEventListener('click', () => {
+      const fullMsg = `${customMsgPreview.textContent}\n${phrasePreview.textContent}`;
+      navigator.clipboard.writeText(fullMsg)
+        .then(() => showStatus("✅ Message copied to clipboard!", "success"))
+        .catch(() => showStatus("❌ Copy failed - try again!", "error"));
+    });
+
+    // --- Step 6: Simulate Send Message ---
+    sendBtn.addEventListener('click', () => {
+      const fullMsg = `${customMsgInput.value || "No custom message added"}\n${phrasePreview.textContent}`;
+      const recipient = recipientInput.value;
+
+      // Show loading state
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Sending...";
+      hideStatus();
+
+      // Simulate network call (2 seconds delay)
+      setTimeout(() => {
+        showStatus(`✅ Message sent to ${recipient}!\n\nMessage: ${fullMsg}`, "success");
+        sendBtn.textContent = "Send Message";
+        sendBtn.disabled = false;
+      }, 2000);
+    });
+
+    // --- Helper Functions ---
+    function showStatus(text, type) {
+      statusBox.textContent = text;
+      statusBox.className = `status-box ${type}`;
+      statusBox.style.display = 'block';
+    }
+
+    function hideStatus() {
+      statusBox.style.display = 'none';
+    }
+  </script>
+</body>
+</html>
